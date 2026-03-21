@@ -38,33 +38,36 @@ jobs:
           port: ${{ secrets.SERVER_PORT || 22 }}
           script: |
             set -e
+            WORKDIR=/root/.openclaw/workspace/monitor-v2
+
             echo "📦 Pulling latest code..."
-            cd /root/.openclaw/workspace/monitor-v2
+            cd $WORKDIR
             git pull origin main
 
             echo "📦 Installing Python deps..."
-            pip3 install -q fastapi uvicorn sqlalchemy pymysql psutil \
-              python-jose passlib python-multipart cryptography \
-              --break-system-packages
+            pip3 install -q -r backend/requirements.txt --break-system-packages 2>/dev/null || true
 
             echo "🏗️ Building frontend..."
-            cd frontend && npm ci --silent && npm run build && cd ..
+            cd $WORKDIR/frontend && npm ci --silent && npm run build
 
-            echo "🔄 Restarting backend..."
-            pkill -f "uvicorn main:app" || true
+            echo "🔄 Restarting backend (graceful)..."
+            # 用 fuser 精确杀端口进程，不影响当前 SSH 会话
+            fuser -k 8080/tcp 2>/dev/null || true
             sleep 1
-            cd backend
+
+            cd $WORKDIR/backend
             nohup python3 -m uvicorn main:app \
               --host 127.0.0.1 --port 8080 \
               --log-level warning \
-              > /var/log/openclaw-monitor.log 2>&1 &
-            sleep 2
+              >> /var/log/openclaw-monitor.log 2>&1 &
+            disown $!
+            sleep 3
 
             echo "✅ Verifying..."
-            curl -sf http://localhost:8080/api/health || exit 1
+            curl -sf http://127.0.0.1:8080/api/health || exit 1
 
             echo "🔄 Reloading Nginx..."
-            nginx -t && systemctl reload nginx
+            /usr/sbin/nginx -t && systemctl reload nginx
 
             echo "🎉 Deploy complete!"
 
