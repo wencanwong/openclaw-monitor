@@ -19,26 +19,16 @@ async def client():
 
 @pytest.fixture
 async def auth_token(client):
-    """获取有效 JWT Token"""
+    """
+    获取有效 JWT Token
+    测试专用账号由 conftest.py 的 setup_test_db fixture 创建
+    绝不修改生产数据库中的任何账号密码
+    """
     r = await client.post("/api/auth/login", json={
-        "username": "admin",
-        "password": "admin123"
+        "username": "test_admin",
+        "password": "test_admin_pw_ci_only"
     })
-    # 测试环境用 admin123，CI 里 init_db 会设置
-    if r.status_code == 401:
-        # 兼容随机密码：直接从 DB 重置
-        from db.database import SessionLocal
-        from models.user import User
-        db = SessionLocal()
-        user = db.query(User).filter(User.username == "admin").first()
-        if user:
-            user.set_password("admin123")
-            db.commit()
-        db.close()
-        r = await client.post("/api/auth/login", json={
-            "username": "admin", "password": "admin123"
-        })
-    assert r.status_code == 200
+    assert r.status_code == 200, f"测试账号登录失败: {r.text}"
     return r.json()["access_token"]
 
 
@@ -84,7 +74,7 @@ class TestAuth:
 
     async def test_login_response_fields(self, client, auth_token):
         r = await client.post("/api/auth/login", json={
-            "username": "admin", "password": "admin123"
+            "username": "test_admin", "password": "test_admin_pw_ci_only"
         })
         data = r.json()
         assert {"access_token", "token_type", "expires_in", "username", "role"}.issubset(data.keys())
@@ -96,7 +86,7 @@ class TestAuth:
         r = await client.get("/api/auth/me", headers=auth_headers)
         assert r.status_code == 200
         data = r.json()
-        assert data["username"] == "admin"
+        assert data["username"] == "test_admin"
         assert data["role"] == "admin"
 
     async def test_me_without_token(self, client):

@@ -47,23 +47,21 @@ jobs:
           JWT_SECRET=ci-test-secret-only
           ACCESS_TOKEN_EXPIRE_MINUTES=60
           DATABASE_URL=mysql+pymysql://monitor:monitor_test_pw@127.0.0.1:3306/openclaw_test?charset=utf8mb4
+          TEST_DATABASE_URL=mysql+pymysql://monitor:monitor_test_pw@127.0.0.1:3306/openclaw_test?charset=utf8mb4
           MAX_LOGIN_ATTEMPTS=5
           LOCKOUT_MINUTES=15
           ENVEOF
 
-      - name: Init database & set test password
+      - name: Init test database tables
         working-directory: backend
         run: |
-          python3 db/init_db.py
+          # conftest.py 会自动创建测试账号，这里只需建表结构
           python3 -c "
-          from db.database import SessionLocal
-          from models.user import User
-          db = SessionLocal()
-          u = db.query(User).filter(User.username=='admin').first()
-          u.set_password('admin123')
-          db.commit()
-          db.close()
-          print('Test password set: admin123')
+          import os
+          os.environ['DATABASE_URL'] = 'mysql+pymysql://monitor:monitor_test_pw@127.0.0.1:3306/openclaw_test?charset=utf8mb4'
+          from db.database import init_db
+          init_db()
+          print('Test DB tables created')
           "
 
       - name: Run tests
