@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# 数据库（不上传）
+*.db
+*.sqlite3
+
+# 环境配置（含密钥，绝对不上传）
+.env
+backend/.env
+
+# Node
+node_modules/
+frontend/node_modules/
+
+# 构建产物
+frontend/dist/
+backend/static/assets/
+
+# 系统
+.DS_Store
+*.log
