@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse
 
 from core.config import settings
 from db.database import init_db
-from routers import auth, stats, analysis
+from routers import auth, stats
 
 # ── 应用 ──────────────────────────────────────────────────
 app = FastAPI(
@@ -29,7 +29,6 @@ app.add_middleware(
 # ── 路由 ──────────────────────────────────────────────────
 app.include_router(auth.router)
 app.include_router(stats.router)
-app.include_router(analysis.router)
 
 # ── 静态前端 ──────────────────────────────────────────────
 _static = os.path.join(os.path.dirname(__file__), "static")

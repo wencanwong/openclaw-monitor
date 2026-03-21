@@ -82,11 +82,6 @@
         <ProcessTable :processes="stats ? stats.processes : []" />
       </div>
 
-      <!-- Row 4: 智能分析 -->
-      <div class="row-grid one-col">
-        <AnalysisPanel :analysis-data="analysis" />
-      </div>
-
     </main>
 
     <footer class="footer">
@@ -105,13 +100,11 @@ import NetworkCard from './components/NetworkCard.vue'
 import SysInfoCard from './components/SysInfoCard.vue'
 import CpuCoresCard from './components/CpuCoresCard.vue'
 import LoginPage from './components/LoginPage.vue'
-import AnalysisPanel from './components/AnalysisPanel.vue'
-import { fetchStats, fmtBytes, colorClass, isLoggedIn, getUser, clearAuth, logout, getToken } from './api.js'
+import { fetchStats, fmtBytes, colorClass, isLoggedIn, getUser, clearAuth, logout } from './api.js'
 
 const loggedIn = ref(isLoggedIn())
 const currentUser = ref(getUser() || '')
 const stats = ref(null)
-const analysis = ref(null)
 const hasError = ref(false)
 const clock = ref('')
 const lastUpdate = ref('')
@@ -144,32 +137,22 @@ async function refresh() {
     hasError.value = false
     lastUpdate.value = new Date().toLocaleTimeString('zh-CN')
   } catch (e) {
-    if (e.message.includes('未授权')) loggedIn.value = false
+    if (e.message.includes('未授权')) {
+      loggedIn.value = false
+    }
     hasError.value = true
+    console.error('API error:', e)
   }
-}
-
-// 分析每 10 秒刷新一次（比 stats 慢，减少压力）
-let analysisTimer = null
-async function refreshAnalysis() {
-  try {
-    const res = await fetch('/api/analysis', {
-      headers: { 'Authorization': `Bearer ${getToken()}` }
-    })
-    if (res.ok) analysis.value = await res.json()
-  } catch {}
 }
 
 function startPolling() {
   refresh()
   timer = setInterval(refresh, refreshInterval * 1000)
-  refreshAnalysis()
-  analysisTimer = setInterval(refreshAnalysis, 10000)
 }
 
 function stopPolling() {
-  clearInterval(timer); timer = null
-  clearInterval(analysisTimer); analysisTimer = null
+  clearInterval(timer)
+  timer = null
 }
 
 // 监听全局 logout 事件（Token 失效时）
