@@ -35,27 +35,36 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: pip
 
       - name: Install dependencies
-        run: |
-          pip install fastapi uvicorn sqlalchemy pymysql psutil \
-                      python-jose passlib python-multipart \
-                      pytest pytest-asyncio httpx cryptography
+        working-directory: backend
+        run: pip install -r requirements.txt
 
       - name: Create .env for test
+        working-directory: backend
         run: |
-          cat > backend/.env << EOF
-          JWT_SECRET=test-secret-do-not-use-in-prod
+          cat > .env << 'ENVEOF'
+          JWT_SECRET=ci-test-secret-only
           ACCESS_TOKEN_EXPIRE_MINUTES=60
-          DATABASE_URL=mysql+pymysql://monitor:monitor_test_pw@localhost:3306/openclaw_test?charset=utf8mb4
+          DATABASE_URL=mysql+pymysql://monitor:monitor_test_pw@127.0.0.1:3306/openclaw_test?charset=utf8mb4
           MAX_LOGIN_ATTEMPTS=5
           LOCKOUT_MINUTES=15
-          EOF
+          ENVEOF
 
-      - name: Init database
+      - name: Init database & set test password
         working-directory: backend
-        run: python3 db/init_db.py
+        run: |
+          python3 db/init_db.py
+          python3 -c "
+          from db.database import SessionLocal
+          from models.user import User
+          db = SessionLocal()
+          u = db.query(User).filter(User.username=='admin').first()
+          u.set_password('admin123')
+          db.commit()
+          db.close()
+          print('Test password set: admin123')
+          "
 
       - name: Run tests
         working-directory: backend
@@ -63,7 +72,6 @@ jobs:
           python3 -m pytest test_api.py -v \
             --asyncio-mode=auto \
             --tb=short \
-            -q \
             --junit-xml=test-results.xml
 
       - name: Upload test results
@@ -73,7 +81,7 @@ jobs:
           name: backend-test-results
           path: backend/test-results.xml
 
-  # ─── 前端构建测试 ──────────────────────────────────────
+  # ─── 前端构建 ──────────────────────────────────────────
   frontend-build:
     name: ⚡ Frontend Build (Vue3 + Vite)
     runs-on: ubuntu-latest
@@ -88,21 +96,19 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      - name: Install dependencies
+      - name: Install & Build
         working-directory: frontend
-        run: npm ci
-
-      - name: Build
-        working-directory: frontend
-        run: npm run build
+        run: |
+          npm ci
+          npm run build
         env:
           VITE_API_URL: ""
 
-      - name: Upload build artifact
+      - name: Upload frontend artifact
         uses: actions/upload-artifact@v4
         with:
           name: frontend-dist
-          path: frontend/../backend/static/
+          path: backend/static/
           retention-days: 7
 
   # ─── 安全扫描 ──────────────────────────────────────────
@@ -113,11 +119,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
       - name: Install bandit
         run: pip install bandit
 
@@ -125,5 +126,4 @@ jobs:
         run: |
           bandit -r backend/ \
             --exclude backend/__pycache__,backend/test_api.py \
-            -ll \
-            --format txt || true
+            -ll --format txt || true
