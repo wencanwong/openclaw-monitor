@@ -43,9 +43,24 @@ def index():
     return {"name": settings.APP_NAME, "version": settings.APP_VERSION}
 
 # ── 启动事件 ──────────────────────────────────────────────
-@app.on_event("startup")
-def on_startup():
-    init_db()   # 确保表存在（不重复建）
+from contextlib import asynccontextmanager
+
+@asynccontextmanager
+async def lifespan(app):
+    init_db()
+    yield
+
+app.router.lifespan_context = lifespan
+
+# legacy kept for compat
+from contextlib import asynccontextmanager
+
+@asynccontextmanager
+async def lifespan(app):
+    init_db()
+    yield
+
+app.router.lifespan_context = lifespan
 
 
 if __name__ == "__main__":

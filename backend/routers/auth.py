@@ -60,7 +60,8 @@ async def login(request: Request, body: LoginRequest, db: Session = Depends(get_
     clear_attempts(ip)
 
     # 更新最后登录时间
-    user.last_login = datetime.utcnow()
+    from datetime import timezone
+    user.last_login = datetime.now(timezone.utc)
     db.commit()
 
     token = create_access_token(user.username)
