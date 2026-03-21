@@ -34,8 +34,7 @@
         <MetricCard
           icon="⚡" title="CPU 使用率"
           :value="stats ? stats.cpu.percent.toFixed(1) + '%' : '--'"
-          :sub="stats ? stats.cpu.cores + ' 核 · ' + (stats.cpu.freq_mhz/1000).toFixed(1) + ' GHz' : ''"
-          :sub2="stats ? stats.cpu.model : ''"
+          :sub="stats ? stats.cpu.model : ''"
           :value-class="stats ? colorClass(stats.cpu.percent) : 'default'"
           :show-bar="true"
           :pct="stats ? stats.cpu.percent : 0"
@@ -109,7 +108,7 @@ const stats = ref(null)
 const hasError = ref(false)
 const clock = ref('')
 const lastUpdate = ref('')
-const refreshInterval = 3
+const refreshInterval = 1
 
 let timer = null
 let clockTimer = null
