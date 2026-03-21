@@ -32,9 +32,10 @@
       <!-- Row 1: 核心指标 -->
       <div class="row-grid four-col">
         <MetricCard
-          icon="⚡" title="CPU 均值（所有核）"
+          icon="⚡" title="CPU 使用率"
           :value="stats ? stats.cpu.percent.toFixed(1) + '%' : '--'"
-          :sub="stats ? stats.cpu.cores + ' 核 / 每核最大100% · ' + (stats.cpu.freq_mhz/1000).toFixed(1) + ' GHz' : ''"
+          :sub="stats ? stats.cpu.cores + ' 核 · ' + (stats.cpu.freq_mhz/1000).toFixed(1) + ' GHz' : ''"
+          :sub2="stats ? stats.cpu.model : ''"
           :value-class="stats ? colorClass(stats.cpu.percent) : 'default'"
           :show-bar="true"
           :pct="stats ? stats.cpu.percent : 0"

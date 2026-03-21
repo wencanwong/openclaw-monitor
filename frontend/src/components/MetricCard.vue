@@ -6,13 +6,10 @@
     </div>
     <div class="card-value" :class="valueClass">{{ value }}</div>
     <div class="card-sub">{{ sub }}</div>
+    <div v-if="sub2" class="card-sub2">{{ sub2 }}</div>
     <div v-if="showBar" class="progress-wrap">
       <div class="progress-track">
         <div class="progress-fill" :class="barClass" :style="{ width: pct + '%' }"></div>
-        <!-- 使用量标注 -->
-        <div class="progress-badge" :class="valueClass" :style="{ left: Math.min(Math.max(pct, 6), 94) + '%' }">
-          {{ pct.toFixed(1) }}%
-        </div>
       </div>
       <div class="progress-labels">
         <span>0%</span><span>50%</span><span>100%</span>
@@ -27,6 +24,7 @@ defineProps({
   title: String,
   value: String,
   sub: String,
+  sub2: String,
   valueClass: String,
   showBar: { type: Boolean, default: false },
   pct: { type: Number, default: 0 },
@@ -60,53 +58,29 @@ defineProps({
   font-size: 40px; font-weight: 800; line-height: 1;
   margin-bottom: 6px; font-variant-numeric: tabular-nums; transition: color 0.3s;
 }
-.card-sub { font-size: 12px; color: #4a6a8a; min-height: 18px; margin-bottom: 4px; }
+.card-sub  { font-size: 12px; color: #4a6a8a; min-height: 16px; }
+.card-sub2 { font-size: 11px; color: #3a5a7a; margin-top: 2px; margin-bottom: 2px;
+             white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .ok      { color: #22c55e; }
 .warn    { color: #f59e0b; }
 .crit    { color: #ef4444; }
 .default { color: #e2eaf8; }
 
-/* 进度条 */
-.progress-wrap { margin-top: 14px; }
+.progress-wrap { margin-top: 12px; }
 .progress-track {
-  height: 10px; position: relative;
+  height: 7px;
   background: #0a0e1a; border: 1px solid #1a3050;
-  border-radius: 6px; overflow: visible; margin-bottom: 6px;
+  border-radius: 4px; overflow: hidden; margin-bottom: 5px;
 }
 .progress-fill {
-  height: 100%; border-radius: 5px; transition: width 0.7s ease;
+  height: 100%; border-radius: 3px; transition: width 0.7s ease;
 }
-
-/* 标注气泡 */
-.progress-badge {
-  position: absolute;
-  top: -24px;
-  transform: translateX(-50%);
-  background: #0d1220;
-  border: 1px solid currentColor;
-  border-radius: 4px;
-  padding: 2px 6px;
-  font-size: 11px;
-  font-weight: 700;
-  white-space: nowrap;
-  pointer-events: none;
-  transition: left 0.7s ease;
-}
-.progress-badge::after {
-  content: '';
-  position: absolute;
-  top: 100%; left: 50%; transform: translateX(-50%);
-  border: 4px solid transparent;
-  border-top-color: currentColor;
-}
-
 .progress-labels {
   display: flex; justify-content: space-between;
   font-size: 10px; color: #2d4a6b;
 }
 
-/* 颜色 */
 .blue   { background: linear-gradient(90deg, #1d4ed8, #60a5fa); }
 .purple { background: linear-gradient(90deg, #6d28d9, #a78bfa); }
 .amber  { background: linear-gradient(90deg, #b45309, #fbbf24); }

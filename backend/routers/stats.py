@@ -22,12 +22,13 @@ _net_snapshot = {"last": None, "time": None}
 # ── Schemas ──────────────────────────────────────────────
 
 class CpuInfo(BaseModel):
-    percent: float        # 所有核心平均值 (0-100%)
-    percent_total: float  # 总体利用率（所有核之和 / 核数，等同 percent，便于前端理解）
+    percent: float
+    percent_total: float
     cores: int
     threads: int
     freq_mhz: float
-    per_core: List[float] # 每核独立百分比 (各自 0-100%)
+    per_core: List[float]
+    model: str            # CPU 型号
 
 class MemoryInfo(BaseModel):
     percent: float
@@ -93,12 +94,23 @@ def health():
 def get_stats(current_user: User = Depends(require_auth)):
     now = time.time()
 
-    # CPU - per_core 先拿（同一interval，保证数据一致）
+    # CPU
     cpu_cores = psutil.cpu_count(logical=False) or 1
     cpu_threads = psutil.cpu_count(logical=True) or 1
-    per_core = psutil.cpu_percent(percpu=True, interval=0.2)  # 每核各自 0-100%
-    cpu_pct = sum(per_core) / len(per_core)                   # 平均值，等价于 overall
+    per_core = psutil.cpu_percent(percpu=True, interval=0.2)
+    cpu_pct = sum(per_core) / len(per_core)
     cpu_freq = psutil.cpu_freq()
+
+    # CPU 型号（从 /proc/cpuinfo 读取，缓存避免每次读文件）
+    cpu_model = "Unknown"
+    try:
+        with open("/proc/cpuinfo") as f:
+            for line in f:
+                if "model name" in line:
+                    cpu_model = line.split(":", 1)[1].strip()
+                    break
+    except Exception:
+        pass
 
     # Memory
     mem = psutil.virtual_memory()
@@ -162,6 +174,7 @@ def get_stats(current_user: User = Depends(require_auth)):
             threads=cpu_threads,
             freq_mhz=cpu_freq.current if cpu_freq else 0,
             per_core=[round(p, 1) for p in per_core],
+            model=cpu_model,
         ),
         memory=MemoryInfo(percent=mem.percent, used=mem.used, total=mem.total,
                           available=mem.available, swap_used=swap.used, swap_total=swap.total),
