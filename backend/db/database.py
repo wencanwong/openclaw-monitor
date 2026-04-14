@@ -36,5 +36,5 @@ def get_db():
 
 
 def init_db():
-    from models import user  # noqa
+    from models import user, metrics, alert, notify  # noqa
     Base.metadata.create_all(bind=engine)
